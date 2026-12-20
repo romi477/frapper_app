@@ -178,13 +178,20 @@
   .menu-item:hover,
   .menu-item:focus-visible { background: var(--theme-soft); color: var(--theme); outline: none; }
   .menu-item kbd { color: var(--muted); font: inherit; font-size: 11px; }
-  .menu-version {
+  .menu-account {
     margin-top: 4px;
     padding: 6px 10px 4px;
     border-top: 1px solid var(--border);
     color: var(--muted);
     font-size: 11px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
   }
+  .menu-account-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .menu-version { flex: none; }
+  .menu-account strong { color: var(--text); font-weight: 600; }
   .lang-seg {
     justify-self: end;
     display: inline-flex;
@@ -1042,7 +1049,6 @@
   .phrase-line.translate { margin-bottom: 0; font-size: 15px; color: var(--muted); font-style: italic; }
   .phrase-line.target { font-size: 17px; font-weight: 400; }
   .phrase-line.target { color: var(--text); }
-  .phrase-line.target mark { cursor: pointer; }
   .phrase-line.translate mark { background: var(--mark-muted); }
   .phrase-text { display: inline; }
 
@@ -1820,7 +1826,7 @@
           <a class="menu-item" role="menuitem" href="/docs" target="_blank" rel="noopener noreferrer">API docs</a>
           <a class="menu-item" role="menuitem" href="https://github.com/romi477/frapper_app" target="_blank" rel="noopener noreferrer">GitHub</a>
           <button type="button" class="menu-item" role="menuitem" id="logout-btn" title="Clear the Basic Auth session">Log out</button>
-          <div class="menu-version">v1.0.2</div>
+          <div class="menu-account"><span class="menu-account-name">Signed in as <strong>__ACCOUNT__</strong></span><span class="menu-version">v__VERSION__</span></div>
         </div>
         <div class="phrase-stats" id="phrase-stats" role="status">Loading phrase counts…</div>
         <div class="keys-popup" id="keys-popup" role="dialog" aria-label="Keyboard shortcuts">
@@ -1865,8 +1871,8 @@
         <div class="mode-group mode-group-phrase">
           <div class="mode-group-track">
             <div class="mode-group-pills">
-              <div class="pill" data-mode="count">Count</div>
-              <div class="pill active" data-mode="tag">Tag</div>
+              <div class="pill active" data-mode="count">Count</div>
+              <div class="pill" data-mode="tag">Tag</div>
               <div class="pill" data-mode="date">Date</div>
               <div class="pill" data-mode="tail">Tail</div>
               <div class="pill" data-mode="slice">Slice</div>
@@ -2279,7 +2285,8 @@
     },
   };
 
-  let currentMode = 'tag';
+  const DEFAULT_MODE = 'count';
+  let currentMode = DEFAULT_MODE;
   let tabs = [];
   let activeTabId = null;
   let nextTabId = 1;
@@ -2412,7 +2419,7 @@
       textsModePill.title = textsEnabled ? '' : 'Stories are available in English only';
     }
     if (currentMode === 'texts' && !textsEnabled) {
-      setMode('tag');
+      setMode(DEFAULT_MODE);
     }
   }
 
@@ -3103,6 +3110,11 @@
     return Boolean(appHeaderEl?.classList.contains('is-collapsed'));
   }
 
+  // Searches started from a card (tag badge, date) need the query field visible.
+  function revealQueryPanel() {
+    if (isHeaderCollapsed()) toggleHeaderCollapsed();
+  }
+
   function focusQueryInput() {
     if (isCompactUi() || isHeaderCollapsed()) {
       if (document.activeElement === queryEl) queryEl.blur();
@@ -3149,7 +3161,7 @@
   }
 
   function getSelectableModes() {
-    const modes = ['tag', 'tail', 'count', 'slice', 'date'];
+    const modes = ['count', 'tag', 'date', 'tail', 'slice']; // tab order
     if (currentLang === 'en') modes.push('texts');
     if (debugMode) modes.push('id');
 
@@ -3168,6 +3180,7 @@
   }
 
   function searchByDate(date, lang) {
+    revealQueryPanel();
     setLang(lang);
     setMode('date');
     const iso = parseDateValue(date);
@@ -3369,6 +3382,7 @@
   });
 
   function searchByTag(tag, lang) {
+    revealQueryPanel();
     setLang(lang);
     setMode('tag');
     queryEl.value = tag;
@@ -3474,20 +3488,10 @@
 
     const body = document.createElement('div');
     body.className = 'card-body';
-    const targetLine = makeTextLine(
+    body.appendChild(makeTextLine(
       'target',
       rebuildString(item.target, item.target_mask)
-    );
-    // ⌘ is left alone: ⌘ + double-click on a word opens YouGlish.
-    // Deferred so a double-click (word selected) or drag-select (copying) does not
-    // replace the query; the selection check runs when the timer fires.
-    targetLine.addEventListener('click', (e) => {
-      if (!tag || e.metaKey || e.detail > 1 || !e.target.closest('mark')) return;
-      setTimeout(() => {
-        if (!window.getSelection().toString()) searchByTag(tag, lang);
-      }, 300);
-    });
-    body.appendChild(targetLine);
+    ));
     body.appendChild(makeTextLine(
       'translate',
       rebuildString(item.translate, item.translate_mask)
@@ -3607,6 +3611,7 @@
   }
 
   function searchByTextTag(tag) {
+    revealQueryPanel();
     setLang('en');
     setMode('texts');
     queryEl.value = tag;
@@ -5361,7 +5366,7 @@
   bootstrapCanvases();
   setLang(currentLang);
   updateTextsModeVisibility();
-  setMode('tag');
+  setMode(DEFAULT_MODE);
   loadPhraseStats();
 </script>
 </body>

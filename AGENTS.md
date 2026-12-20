@@ -70,9 +70,9 @@ This is the most subtle part of the codebase and depends on hard-coded pixel geo
 |---|---|---|
 | `POST` | `/api/phrase?lang=` | Bulk insert from listener (list of `PhraseSchema`); rows whose `(target, target_tag)` already exist are skipped, response lists created rows |
 | `POST` | `/api/phrase/manual?lang=` | Create one phrase from web UI (`PhraseUpdate` body) |
-| `GET` | `/api/phrase/target-tag?lang=&tag=` | By construction tag (random tag if omitted) |
+| `GET` | `/api/phrase/target-tag?lang=&tag=` | By construction tag (random tag if omitted; picked evenly among distinct tags, not by row count) |
 | `GET` | `/api/phrase/translate-tag?lang=&tag=` | By translate-side construction |
-| `GET` | `/api/phrase/fetch-count?lang=&count=` | Random active phrases (default count 10) |
+| `GET` | `/api/phrase/fetch-count?lang=&count=` | Random active phrases, one per construction tag first (default count 10) |
 | `GET` | `/api/phrase/fetch-slice?lang=&since_id=&count=` | Phrases with `id >= since_id` |
 | `GET` | `/api/phrase/fetch-tail?lang=&tail=&count=` | Random from the last `tail` active rows by id (defaults tail=100, count=10) |
 | `GET` | `/api/phrase/fetch-date?lang=&date=` | Phrases whose `message_date` falls on ISO date |
@@ -148,7 +148,7 @@ Single-page UI at `GET /web` (Basic Auth). `GET /` redirects here. All logic is 
 #### Shell and chrome
 
 - Outer page background `#e6e8ed`; main UI sits in **`#app-shell`** — flat near-white (`#f7f8fa`) plate with inset padding and a 1px border. Look follows the Android client (`frapper-app-mob`, `Theme.kt`): tokens `--radius: 10px`, `--radius-sm: 6px`, `--row: 32px`, `--gap: 8px`; plates are flat (1px border, no shadows, grain or blur — shadows only on floating popups/dialogs).
-- **Top strip** (always visible, language-colored plate with white text): left **FRAPPER ▾** menu button, center the **4 canvas dots** (`.tab-dot`), right a **PL | EN** segmented switch (`localStorage` `frapper.lang`). The menu lists Reset all canvases (`⌘K`), Keyboard shortcuts (`F1`, popover — keep it in sync when adding or changing a hotkey), **Stats** (popover from `GET /api/phrase/stats`), API docs (`/docs`, needs `FRAPPER_ENABLE_DOCS=true`), GitHub, Log out (invalid Basic Auth re-fetch) and the version. Menu, stats and shortcuts popovers close on `Esc` or an outside click.
+- **Top strip** (always visible, language-colored plate with white text): left **FRAPPER ▾** menu button, center the **4 canvas dots** (`.tab-dot`), right a **PL | EN** segmented switch (`localStorage` `frapper.lang`). The menu lists Reset all canvases (`⌘K`), Keyboard shortcuts (`F1`, popover — keep it in sync when adding or changing a hotkey), **Stats** (popover from `GET /api/phrase/stats`), API docs (`/docs`, needs `FRAPPER_ENABLE_DOCS=true`), GitHub, Log out (invalid Basic Auth re-fetch) and a footer with the signed-in account and the app version (the server fills `__ACCOUNT__` from the Basic Auth login and `__VERSION__` from `APP_VERSION` in `api/app/main.py` into `GET /web`). Menu, stats and shortcuts popovers close on `Esc` or an outside click.
 - **Hotkeys** (macOS: all `⌘`, no `Ctrl` fallback, `⌘+Shift` and key repeat ignored; handled in one `keydown` listener in `index.html`): `⌘↵` run, `⌘I` add item, `⌘F` focus query, `⌘S` save dialog, `⌘E` hide/show the query panel, `⌘J` switch language, `⌘D` reset canvas, `⌘K` reset all canvases, `F1` toggle the shortcuts popup (`Esc` or an outside click closes it), `Esc` close dialog, `Shift+←/→` canvas, `Shift+↑/↓` mode. Avoid `⌘Q`/`⌘R`/`⌘L`/`⌘W`/`⌘T`: browsers keep them.
 - **Header theme** — muted dusty violet for PL (`#5e598a`), azure blue for EN (`#46769f`). The top strip uses `--theme`; query panel + canvas share `--header-bg`.
 - The **query panel** (modes + input) is collapsible (`frapper.headerCollapsed`) with the arrow at the right end of the toolbar; the arrow turns language-colored while the panel is hidden. The top strip stays.
@@ -169,7 +169,7 @@ Modes are text tabs of equal width with a 2px underline on the active one, in An
 
 Press Enter or the ↵ button to run. **+ Item** opens create modal: phrase dialog in phrase modes, story dialog in Stories mode.
 
-When language is PL, the Stories pill is visible but disabled (`is-disabled`); switching to PL while in Stories auto-falls back to Tag.
+When language is PL, the Stories pill is visible but disabled (`is-disabled`); switching to PL while in Stories auto-falls back to the default mode (Count).
 
 #### Canvases (results)
 
@@ -177,7 +177,7 @@ When language is PL, the Stories pill is visible but disabled (`is-disabled`); s
 - Horizontal **carousel**: panels sit in a row (`#tab-panels`); switching slides with `translate3d` (~0.38s). Inactive panels are hidden after settle so neighbors do not peek while scrolling.
 - The **4 thick line indicators** (`.tab-dot`, horizontal bars) sit in the top strip.
 - Touch swipe left/right also switches canvases.
-- **Switching canvas calls `setMode('tag')`** — Tag pill active, query cleared, focus in the input (fresh construction search on the new canvas).
+- The default query mode is **Count** (`DEFAULT_MODE`): active on load and the fallback when Stories becomes unavailable. Switching canvas does not change the mode. `Shift+↑/↓` steps through the modes in tab order.
 - Menu item **Reset all canvases** rebuilds all four empty canvases.
 
 #### Tab toolbar (active canvas)
@@ -195,10 +195,10 @@ When language is PL, the Stories pill is visible but disabled (`is-disabled`); s
 #### Phrase cards
 
 - Dense layout (tight padding, ~17px target / ~15px translate, short head→body gap).
-- Amber `<mark>` highlights from mask (`#fde08a`); in the translate line they are muted gray (`--mark-muted`). Target text is neutral (`--text`). Click on a target `mark` runs the same action as the tag badge (Tag mode, tag in the field; ⌘-click is left for YouGlish). The last clicked card keeps `.is-active` (language-colored border).
+- Amber `<mark>` highlights from mask (`#fde08a`); in the translate line they are muted gray (`--mark-muted`). Target text is neutral (`--text`). The last clicked card keeps `.is-active` (language-colored border).
 - Language-specific tag badge colors (muted PL violet / EN blue); badges are visually quiet (small, light fill).
 - Header: collapse, `#id`, message date (click → Date mode), edit, delete. A click anywhere else on the header (stories too) also toggles collapse (`bindCardHeadToggle`); buttons, links and text selection are excluded.
-- Construction tag button → Tag mode search.
+- Construction tag button → Tag mode, tag written into the field. Together with the date button, the badges-window chips and story tags it also re-opens the query panel if it is collapsed (`revealQueryPanel`). Highlighted words are not clickable.
 - **Edit** — FLIP morph to phrase edit modal; click words to toggle mask bits; `PATCH` or `POST /manual` for create.
 - **Delete** — confirm modal; `DELETE /api/phrase/{id}`.
 - **YouGlish** — on EN phrase target line only: ⌘ + double-click a single selected word opens an embedded pronunciation modal (plus “Open on YouGlish” link).

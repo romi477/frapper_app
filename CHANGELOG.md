@@ -5,6 +5,34 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] — 2026-12-20
+
+Web UI redesign to match the Android client: one set of sizes, flat plates, a new top strip. Random picks (Tag without a tag, Count) are now spread evenly over constructions.
+
+### Added
+
+- **Top strip** in the language color: `FRAPPER ▾` menu on the left, the four canvas dots in the center, a `PL | EN` switch on the right
+- **FRAPPER menu**: Reset all canvases (`⌘K`), Keyboard shortcuts (`F1`), Stats (phrase counts), API docs, GitHub, Log out, and a footer with the signed-in account and the app version. Stats now works by click, so it is available on touch screens
+- The last clicked card keeps a language-colored outline
+- Toolbar counter shows `cards / unique tags`
+- The badges window lists tags as chips with a repeat count (`×N`); clicking a chip searches that tag (Stories tags search Stories)
+
+### Changed
+
+- Shared size tokens (`--radius` 10px, `--row` 32px, `--gap` 8px) and Android text colors; plates are flat: no grain, header blur or card shadows (popups and dialogs keep theirs)
+- Highlights: amber `#fde08a` in the original, muted gray in the translation; the original line is neutral text instead of the language color
+- Mode tabs are text tabs of equal width with a 2px underline, in the order Count, Tag, Date, Tail, Slice, then a divider and Stories
+- The toolbar is its own plate with the card count and the query-panel arrow on the right; the arrow hides only the modes and the input (`⌘E`) and is language-colored while they are hidden
+- Cards use tighter padding and an 8px gap
+- A search started from a card (tag badge, date, story tag, or a chip in the badges window) re-opens the query panel if it is collapsed, so the text it wrote is visible
+- **Count** is the default query mode (on load and when Stories becomes unavailable); `Shift+↑/↓` steps through the modes in tab order
+- A random tag (Tag mode with an empty field, `/f`, `/t`) is now picked evenly among distinct tags. Before, the tag came from a random row, so tags shared by many cards came up far more often
+- `fetch-count` (Count mode, `/c`) returns one random card per construction tag first and repeats a tag only when there are fewer distinct tags than requested
+
+### Removed
+
+- Header links (language, ⌘ Keys, Reset, Logout), the version badge, the hover stats tooltip and the full-width collapse strip; their actions moved into the menu, the `PL | EN` switch and the toolbar arrow
+
 ## [1.0.2] — 2026-11-23
 
 Web UI polish: macOS shortcuts and a lighter header.
@@ -125,6 +153,7 @@ Initial release of Frapper.
 - UV workspace with locked dependencies (`pyproject.toml` / `uv.lock`)
 - DB `ensure_db` / `migrate_db.py`, fixture loader, `scripts/docker-logs.sh`
 
+[1.1.0]: https://github.com/romi477/frapper_app/releases/tag/v1.1.0
 [1.0.2]: https://github.com/romi477/frapper_app/releases/tag/v1.0.2
 [1.0.1]: https://github.com/romi477/frapper_app/releases/tag/v1.0.1
 [1.0.0]: https://github.com/romi477/frapper_app/releases/tag/v1.0.0

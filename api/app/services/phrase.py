@@ -1,8 +1,10 @@
+import random
 from datetime import date, datetime
 from typing import List, Optional
 
 from pony.orm import count, db_session, select
 
+from app.db.database import db
 from app.lang import get_phrase_entity, validate_lang
 from app.schemas.phrase_schema import PhraseSchema
 
@@ -43,11 +45,13 @@ def _read_by_tag(lang: str, column: str, tag: Optional[str]):
             """
     else:
         # lower() on both sides — raw subquery tag breaks on mixed case → [].
+        # GROUP BY: every distinct tag is equally likely, not weighted by its row count.
         query = f"""
             SELECT * FROM {table}
             WHERE active = true AND lower({column}) = (
                 SELECT lower({column}) FROM {table}
                 WHERE active = true
+                GROUP BY lower({column})
                 ORDER BY RANDOM() LIMIT 1
             )
         """
@@ -130,14 +134,26 @@ def read_target_count(lang: str, count: int = 10):
     validate_lang(lang)
     entity = get_phrase_entity(lang)
     table = entity._table_
-    records = entity.select_by_sql(
-        f"""
-        SELECT * FROM {table}
-        WHERE active = true
-        ORDER BY RANDOM() LIMIT {count}
-        """
-    )
-    return [x.to_dict() for x in records]
+    # One random row per construction tag first (rn 1), repeats of a tag (rn 2, 3, ...)
+    # only when there are fewer distinct tags than `count`.
+    # db.select() prepends the SELECT keyword itself.
+    ids = [
+        row[0] if isinstance(row, tuple) else row
+        for row in db.select(
+            f"""
+            id FROM (
+                SELECT id, ROW_NUMBER() OVER (
+                    PARTITION BY lower(target_tag) ORDER BY RANDOM()
+                ) AS rn
+                FROM {table} WHERE active = true
+            )
+            ORDER BY rn, RANDOM() LIMIT {int(count)}
+            """
+        )
+    ]
+    records = {x.id: x for x in entity.select(lambda p: p.id in ids)}
+    random.shuffle(ids)
+    return [records[i].to_dict() for i in ids]
 
 
 @db_session

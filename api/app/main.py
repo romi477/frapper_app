@@ -1,3 +1,4 @@
+import html
 import logging
 import sys
 import time
@@ -5,7 +6,7 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from pony.orm import db_session
 
 from app.api import router
@@ -23,10 +24,12 @@ logging.basicConfig(
 )
 _logger = logging.getLogger('frapper-api')
 
+APP_VERSION = '1.1.0'
+
 app = FastAPI(
     title='Frapper API',
     description='Frapper API',
-    version='1.0.2',
+    version=APP_VERSION,
     docs_url=None,
     redoc_url=None,
     openapi_url=None,
@@ -95,7 +98,11 @@ def root_redirect():
     return RedirectResponse(url='/web', status_code=302)
 
 
-@app.get('/web', dependencies=[Depends(validate_basic)], include_in_schema=False)
-def serve_index():
+@app.get('/web', include_in_schema=False)
+def serve_index(username: str = Depends(validate_basic)):
+    # The browser cannot read its own Basic Auth login, so the page gets it here.
+    # The version comes from the same constant as the API docs, so a release bumps one place.
+    page = (STATIC_DIR / 'index.html').read_text(encoding='utf-8')
+    page = page.replace('__ACCOUNT__', html.escape(username)).replace('__VERSION__', APP_VERSION)
 
-    return FileResponse(STATIC_DIR / 'index.html')
+    return HTMLResponse(page)
