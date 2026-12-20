@@ -148,12 +148,10 @@ Single-page UI at `GET /web` (Basic Auth). `GET /` redirects here. All logic is 
 #### Shell and chrome
 
 - Outer page background `#e6e8ed`; main UI sits in **`#app-shell`** — flat near-white (`#f7f8fa`) plate with inset padding and a 1px border. Look follows the Android client (`frapper-app-mob`, `Theme.kt`): tokens `--radius: 10px`, `--radius-sm: 6px`, `--row: 32px`, `--gap: 8px`; plates are flat (1px border, no shadows, grain or blur — shadows only on floating popups/dialogs).
-- **Header chrome links** (borderless text links, all 68px wide, Reset/Logout carry a small icon (hidden at ≤600px); hover lifts, press sinks): left **language** (`localStorage` `frapper.lang`) · **⌘ Keys**, right **Reset** all canvases · **Logout** (invalid Basic Auth re-fetch). Live in the header body and hide when the header is collapsed. **⌘ Keys** shows a hover/focus popup listing every shortcut — keep it in sync when adding or changing a hotkey (hidden at ≤600px).
-- **Hotkeys** (macOS: all `⌘`, no `Ctrl` fallback, `⌘+Shift` and key repeat ignored; handled in one `keydown` listener in `index.html`): `⌘↵` run, `⌘I` add item, `⌘F` focus query, `⌘S` save dialog, `⌘E` collapse header, `⌘J` switch language, `⌘D` reset canvas, `⌘K` reset all canvases, `F1` toggle the shortcuts popup (also expands a collapsed header; `Esc` or an outside click closes it), `Esc` close dialog, `Shift+←/→` canvas, `Shift+↑/↓` mode. Avoid `⌘Q`/`⌘R`/`⌘L`/`⌘W`/`⌘T`: browsers keep them.
-- **Header theme** — muted dusty violet for PL (`#5e598a`), azure blue for EN (`#46769f`). Header + canvas share `--header-bg`.
-- Header is collapsible (`frapper.headerCollapsed`).
-- Brand: clickable `FRAPPER` → GitHub repo; hover shows phrase stats tooltip; version badge → `/docs` (Swagger, needs `FRAPPER_ENABLE_DOCS=true`). Phrase stats via `GET /api/phrase/stats`.
-- Tab toolbar (right): **+ Item** (`⌘I`), then dedupe, badges, card count.
+- **Top strip** (always visible, language-colored plate with white text): left **FRAPPER ▾** menu button, center the **4 canvas dots** (`.tab-dot`), right a **PL | EN** segmented switch (`localStorage` `frapper.lang`). The menu lists Reset all canvases (`⌘K`), **Stats** (popover from `GET /api/phrase/stats`), Keyboard shortcuts (`F1`, popover — keep it in sync when adding or changing a hotkey), API docs (`/docs`, needs `FRAPPER_ENABLE_DOCS=true`), GitHub, Log out (invalid Basic Auth re-fetch) and the version. Menu, stats and shortcuts popovers close on `Esc` or an outside click.
+- **Hotkeys** (macOS: all `⌘`, no `Ctrl` fallback, `⌘+Shift` and key repeat ignored; handled in one `keydown` listener in `index.html`): `⌘↵` run, `⌘I` add item, `⌘F` focus query, `⌘S` save dialog, `⌘E` hide/show the query panel, `⌘J` switch language, `⌘D` reset canvas, `⌘K` reset all canvases, `F1` toggle the shortcuts popup (`Esc` or an outside click closes it), `Esc` close dialog, `Shift+←/→` canvas, `Shift+↑/↓` mode. Avoid `⌘Q`/`⌘R`/`⌘L`/`⌘W`/`⌘T`: browsers keep them.
+- **Header theme** — muted dusty violet for PL (`#5e598a`), azure blue for EN (`#46769f`). The top strip uses `--theme`; query panel + canvas share `--header-bg`.
+- The **query panel** (modes + input) is collapsible (`frapper.headerCollapsed`) with the arrow at the right end of the toolbar; the arrow turns language-colored while the panel is hidden. The top strip stays.
 
 #### Query modes
 
@@ -177,17 +175,18 @@ When language is PL, the Stories pill is visible but disabled (`is-disabled`); s
 
 - Always **4 fixed canvases** (`MAX_TABS = 4`), bootstrapped on load — not user-created closable tabs.
 - Horizontal **carousel**: panels sit in a row (`#tab-panels`); switching slides with `translate3d` (~0.38s). Inactive panels are hidden after settle so neighbors do not peek while scrolling.
-- Center of the tab toolbar: **4 thick line indicators** (`.tab-dot`) — horizontal bars, larger hit target than round dots.
+- The **4 thick line indicators** (`.tab-dot`, horizontal bars) sit in the top strip.
 - Touch swipe left/right also switches canvases.
 - **Switching canvas calls `setMode('tag')`** — Tag pill active, query cleared, focus in the input (fresh construction search on the new canvas).
-- Global **Reset** header link rebuilds all four empty canvases.
+- Menu item **Reset all canvases** rebuilds all four empty canvases.
 
 #### Tab toolbar (active canvas)
 
 | Side | Actions |
 |---|---|
-| Left | Clear tab · Collapse all · Expand all · Shuffle |
-| Right | **+ Item** (`⌘I`) · Dedupe (“Keep unique cards”) · Badges modal · card count |
+| Left | Clear tab |
+| Center | Collapse all · Expand all · Shuffle · Dedupe (“Keep unique cards”) · Badges modal · **+ Item** (`⌘I`) |
+| Right | card count · query-panel arrow |
 
 - **Dedupe** — phrases by id + construction tag; stories by id + tags (title fallback).
 - **Badges** — compact modal of unique construction/tags in the active canvas, with Copy.

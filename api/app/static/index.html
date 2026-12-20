@@ -35,7 +35,7 @@
     --tab-height: calc(var(--cmd-height) * var(--tab-height-ratio));
     --tab-font-size: calc(var(--cmd-font-size) * var(--tab-height-ratio));
     --tab-radius: calc(8px * var(--tab-height-ratio));
-    --tab-action-size: var(--row);
+    --tab-action-size: 28px;
     --layout-max-width: calc(680px * 1.15 * 1.10);
     --console-max-width: calc(var(--layout-max-width) * 0.72);
     --page-bg: #e6e8ed;
@@ -85,9 +85,9 @@
     max-height: calc(100vh - (var(--page-margin) * 2));
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto var(--shell-top-gap) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
     padding: var(--shell-inset);
-    gap: 0;
+    row-gap: var(--gap);
     background-color: var(--shell-silver);
     border: 1px solid #d5d8de;
     border-radius: var(--radius);
@@ -98,139 +98,132 @@
   header.bar {
     grid-row: 1;
     position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+    z-index: 25; /* above .tab-bar (20) so header popups overlay the toolbar */
+  }
+  .top-strip {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--gap);
+    height: calc(var(--row) + var(--gap));
+    padding: 0 var(--gap);
+    background: var(--theme);
+    color: #fff;
+    border-radius: var(--radius);
+  }
+  .header-body {
+    padding: 8px 0 12px;
     background: var(--header-bg);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 8px 0 0;
-    z-index: 25; /* above .tab-bar (20) so header popups overlay the toolbar */
-    /* visible so the shortcuts popup can hang below the header; the collapse
-       button rounds its own bottom corners instead of relying on clipping. */
-    overflow: visible;
-  }
-  header.bar.is-collapsed {
-    padding: 0;
   }
   header.bar.is-collapsed .header-body {
     display: none;
   }
-  .header-collapse-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    height: 20px;
-    padding: 0;
-    border: none;
-    border-bottom: 1px solid var(--border);
-    background: transparent;
-    color: var(--muted);
-    cursor: pointer;
-    transition: color .15s ease, background .15s ease;
-  }
-  .header-collapse-btn { border-radius: 0 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px); }
-  header.bar.is-collapsed .header-collapse-btn { border-radius: calc(var(--radius) - 1px); }
-  .header-collapse-btn:hover {
-    color: var(--theme);
-    background: var(--theme-soft);
-  }
-  .header-collapse-btn svg {
-    width: 14px;
-    height: 14px;
-  }
-  .wrap { max-width: var(--layout-max-width); margin: 0 auto; padding: 0 20px; }
-  .header-top {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    align-items: center;
-    column-gap: 10px;
-    margin: 0 0 6px;
-    min-height: 28px;
-  }
-  .header-chrome-left {
-    display: inline-flex;
-    align-items: center;
-    gap: 0;
+  .wrap { max-width: var(--layout-max-width); margin: 0 auto; padding: 0 12px; }
+  .menu-wrap {
+    position: relative;
     justify-self: start;
   }
-  .header-chrome-right {
+  .menu-btn {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    justify-self: end;
-  }
-  .chrome-link {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    box-sizing: border-box;
-    width: 68px;
-    margin: 0;
-    padding: 4px 0;
+    height: var(--row);
+    padding: 0 8px;
     border: none;
     border-radius: var(--radius-sm);
     background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: .5px;
+    cursor: pointer;
+    transition: background .15s ease;
+  }
+  .menu-btn svg { width: 14px; height: 14px; opacity: .85; }
+  .menu-btn:hover,
+  .menu-btn[aria-expanded="true"] { background: rgba(255, 255, 255, 0.16); }
+  .menu-btn:focus-visible,
+  .lang-seg button:focus-visible,
+  .top-strip .tab-dot:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+  .menu-popup {
+    position: absolute;
+    left: 0;
+    top: calc(100% + var(--gap));
+    z-index: 30;
+    min-width: 232px;
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+    color: var(--text);
+    box-shadow: 0 6px 20px rgba(20, 28, 48, 0.12);
+  }
+  .menu-popup[hidden] { display: none; }
+  .menu-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+    height: var(--row);
+    padding: 0 10px;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .menu-item:hover,
+  .menu-item:focus-visible { background: var(--theme-soft); color: var(--theme); outline: none; }
+  .menu-item kbd { color: var(--muted); font: inherit; font-size: 11px; }
+  .menu-version {
+    margin-top: 4px;
+    padding: 6px 10px 4px;
+    border-top: 1px solid var(--border);
     color: var(--muted);
+    font-size: 11px;
+  }
+  .lang-seg {
+    justify-self: end;
+    display: inline-flex;
+    padding: 2px;
+    border-radius: var(--radius-sm);
+    background: rgba(255, 255, 255, 0.16);
+  }
+  .lang-seg button {
+    width: 32px;
+    height: 24px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.78);
     font: inherit;
     font-size: 12px;
-    font-weight: 500;
-    line-height: 1.2;
-    letter-spacing: 0.01em;
-    white-space: nowrap;
+    font-weight: 600;
     cursor: pointer;
-    text-decoration: none;
-    transform: translateY(0) scale(1);
-    transition:
-      color .15s ease,
-      background .15s ease,
-      transform .15s ease,
-      text-shadow .15s ease;
+    transition: background .15s ease, color .15s ease;
   }
-  .chrome-link-icon {
-    flex: none;
-    width: 12px;
-    height: 12px;
-    margin-right: 5px;
-  }
-  .chrome-link:hover {
-    color: var(--theme);
-    transform: translateY(-1.5px);
-  }
-  .chrome-link:active {
-    color: var(--theme-hover);
-    background: var(--theme-soft);
-    transform: translateY(1px) scale(0.94);
-    text-shadow: none;
-    transition-duration: .05s;
-  }
-  .chrome-link:focus-visible {
-    outline: 2px solid var(--theme-border);
-    outline-offset: 1px;
-  }
-  .chrome-link-danger {
-    color: #c48a8e;
-  }
-  .chrome-link-danger:hover {
-    color: #b56b72;
-  }
-  .chrome-link-danger:active {
-    color: #a85a62;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .chrome-link,
-    .chrome-link:hover,
-    .chrome-link:active {
-      transform: none;
-      text-shadow: none;
-    }
-  }
-  .keys-hint {
-    position: relative;
-    display: inline-flex;
-  }
+  .lang-seg button:hover { color: #fff; }
+  .lang-seg button.is-active { background: #fff; color: var(--theme); }
+  .top-strip .tab-dots { padding: 0; }
+  .top-strip .tab-dot:hover { background: rgba(255, 255, 255, 0.16); }
+  .top-strip .tab-dot::before { background: #fff; opacity: 0.45; }
+  .top-strip .tab-dot:hover::before { background: #fff; opacity: 0.8; }
+  .top-strip .tab-dot[aria-selected="true"]::before { background: #fff; opacity: 1; }
   .keys-popup {
     position: absolute;
     left: 0;
-    top: calc(100% + 8px);
+    top: calc(100% + var(--gap));
     z-index: 30;
     width: max-content;
     max-width: min(92vw, 340px);
@@ -251,29 +244,11 @@
     transform: translateY(-2px);
     transition: opacity .15s ease, transform .15s ease, visibility .15s ease;
   }
-  /* Bridges the 8px gap so the popup stays open while the pointer moves onto it. */
-  .keys-popup::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 100%;
-    height: 10px;
-  }
-  .keys-hint:hover .keys-popup,
-  .keys-hint:focus-within .keys-popup,
-  .keys-hint.is-open .keys-popup {
+  .keys-popup.is-open {
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
     transform: translateY(0);
-  }
-  /* F1/Esc dismissal wins over hover and focus until the pointer leaves. */
-  .keys-hint.is-dismissed .keys-popup {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transform: translateY(-2px);
   }
   .keys-popup h2 {
     margin: 0 0 6px;
@@ -308,82 +283,10 @@
     text-align: center;
   }
   .keys-popup kbd + kbd { margin-left: 3px; }
-  .brand {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-    margin: 0;
-    min-width: 0;
-  }
-  .brand-title {
-    position: relative;
-    display: inline-block;
-    text-align: center;
-  }
-  .brand h1 {
-    margin: 0;
-    font-size: inherit;
-    font-weight: inherit;
-    line-height: inherit;
-  }
-  .brand-name {
-    display: inline-block;
-    margin: 0;
-    padding: 0;
-    border: none;
-    background: none;
-    font: inherit;
-    font-size: 15px;
-    font-weight: 700;
-    letter-spacing: .5px;
-    line-height: 1.2;
-    color: var(--theme);
-    text-decoration: none;
-    cursor: pointer;
-    transform-origin: center bottom;
-    transition: color .15s ease, transform .15s ease;
-  }
-  .brand-name:hover {
-    color: var(--theme-hover);
-  }
-  .brand-name:active {
-    transform: translate(1px, 1px) scale(0.97);
-  }
-  .brand .app-version {
-    position: absolute;
-    left: 0;
-    top: 0;
-    z-index: 2;
-    padding: 2px 5px;
-    border: none;
-    border-radius: var(--radius-sm);
-    background: color-mix(in srgb, var(--theme) 14%, #ffffff 86%);
-    color: var(--theme);
-    font: inherit;
-    font-size: 9px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    line-height: 1;
-    white-space: nowrap;
-    text-decoration: none;
-    cursor: pointer;
-    user-select: none;
-    transform: translate(-105%, -55%);
-    transition: color .15s ease, background .15s ease, transform .12s ease;
-  }
-  .brand .app-version:hover {
-    color: var(--theme-hover);
-    background: color-mix(in srgb, var(--theme) 22%, #ffffff 78%);
-  }
-  .brand .app-version:active {
-    transform: translate(calc(-105% + 1px), calc(-55% + 1px)) scale(0.96);
-  }
   .phrase-stats {
     position: absolute;
-    left: 50%;
-    top: calc(100% + 8px);
+    left: 0;
+    top: calc(100% + var(--gap));
     z-index: 12;
     min-width: max-content;
     max-width: min(90vw, 420px);
@@ -395,7 +298,7 @@
     font-size: 12px;
     font-weight: 500;
     line-height: 1.35;
-    text-align: center;
+    text-align: left;
     white-space: nowrap;
     box-shadow:
       0 4px 16px rgba(20, 28, 48, 0.1),
@@ -403,30 +306,15 @@
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transform: translate(-50%, -2px);
+    transform: translateY(-2px);
     transition: opacity .15s ease, transform .15s ease, visibility .15s ease;
   }
-  .phrase-stats::before {
-    content: "";
-    position: absolute;
-    left: 50%;
-    bottom: 100%;
-    width: 10px;
-    height: 10px;
-    margin-left: -5px;
-    border-left: 1px solid var(--border);
-    border-top: 1px solid var(--border);
-    background: var(--card);
-    transform: translateY(50%) rotate(45deg);
-  }
-  .brand-title:hover .phrase-stats,
-  .brand-title:focus-within .phrase-stats {
+  .phrase-stats.is-open {
     opacity: 1;
     visibility: visible;
-    transform: translate(-50%, 0);
+    pointer-events: auto;
+    transform: translateY(0);
   }
-  .phrase-stats strong { color: var(--text); font-weight: 600; }
-
   .modes {
     display: flex;
     gap: var(--gap);
@@ -605,13 +493,9 @@
 
   .tab-bar {
     grid-row: 2;
-    align-self: center;
-    justify-self: center;
     position: relative;
     z-index: 20;
     width: 100%;
-    max-width: var(--console-max-width);
-    padding: 0 4px;
     background: transparent;
     border: none;
     box-shadow: none;
@@ -622,9 +506,12 @@
     display: grid;
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    column-gap: 12px;
-    min-height: 0;
+    column-gap: var(--gap);
+    min-height: var(--row);
     width: 100%;
+    padding: 0 4px;
+    background: color-mix(in srgb, var(--text) 7%, transparent);
+    border-radius: var(--radius);
     overflow: visible;
   }
   .tab-tool-side {
@@ -636,6 +523,7 @@
     overflow: visible;
   }
   .tab-tool-side-left { justify-self: start; justify-content: flex-start; }
+  .tab-tool-side-center { justify-self: center; justify-content: center; }
   .tab-tool-side-right { justify-self: end; justify-content: flex-end; }
   .tab-tool-group {
     display: inline-flex;
@@ -712,6 +600,8 @@
     transform-origin: center bottom;
     transition: color .15s ease, background .15s ease, transform .15s ease;
   }
+  body.is-header-collapsed .header-collapse-btn { color: var(--theme); }
+  .header-collapse-btn svg { width: 14px; height: 14px; }
   .tab-tool-danger {
     color: #d07b78;
   }
@@ -1820,7 +1710,6 @@
   }
 
   @media (max-width: 600px) {
-    .keys-hint { display: none; }
     body {
       padding: 0;
       max-height: 100dvh;
@@ -1836,20 +1725,20 @@
       border-radius: 0;
       box-shadow: none;
     }
-    header.bar,
+    #app-shell { row-gap: 0; }
+    .mode-group-text { padding-left: 0; border-left: none; }
+    header.bar { gap: 0; }
+    .top-strip,
+    .header-body,
     main {
       border-left: none;
       border-right: none;
       border-radius: 0;
-      box-shadow: none;
       max-width: 100%;
     }
-    header.bar {
-      border-top: none;
-    }
-    main {
-      border-bottom: none;
-    }
+    .header-body { border-top: none; }
+    main { border-bottom: none; }
+    .tab-toolbar { margin: 4px 0; }
     .tab-bar {
       max-width: 100%;
       width: 100%;
@@ -1885,15 +1774,6 @@
       height: 34px;
       margin-left: 2px;
     }
-    .phrase-stats { display: none; }
-    .header-top {
-      margin-bottom: 4px;
-    }
-    .chrome-link {
-      font-size: 11px;
-      width: 52px;
-    }
-    .chrome-link-icon { display: none; }
 
     .card.is-phrase-card .card-head:has(.head-right .tag-btn) {
       flex-wrap: wrap;
@@ -1919,14 +1799,20 @@
 <body class="lang-pl">
   <div id="app-shell">
   <header class="bar" id="app-header">
-    <div class="header-body" id="header-body">
-    <div class="wrap">
-      <div class="header-top">
-        <div class="header-chrome-left">
-          <button type="button" class="chrome-link" id="lang-toggle-btn" title="Switch to English">PL → EN</button>
-          <div class="keys-hint">
-            <button type="button" class="chrome-link" id="keys-btn" title="Keyboard shortcuts (F1)" aria-describedby="keys-popup" aria-expanded="false">⌘ Keys</button>
-            <div class="keys-popup" id="keys-popup" role="tooltip">
+    <div class="top-strip">
+      <div class="menu-wrap" id="menu-wrap">
+        <button type="button" class="menu-btn" id="menu-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-popup" title="Menu">FRAPPER<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div class="menu-popup" id="menu-popup" role="menu" hidden>
+          <button type="button" class="menu-item" role="menuitem" id="clear-btn">Reset all canvases<kbd>⌘K</kbd></button>
+          <button type="button" class="menu-item" role="menuitem" id="stats-btn">Stats</button>
+          <button type="button" class="menu-item" role="menuitem" id="keys-btn" aria-expanded="false" aria-controls="keys-popup">Keyboard shortcuts<kbd>F1</kbd></button>
+          <a class="menu-item" role="menuitem" href="/docs" target="_blank" rel="noopener noreferrer">API docs</a>
+          <a class="menu-item" role="menuitem" href="https://github.com/romi477/frapper_app" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <button type="button" class="menu-item" role="menuitem" id="logout-btn" title="Clear the Basic Auth session">Log out</button>
+          <div class="menu-version">v1.0.2</div>
+        </div>
+        <div class="phrase-stats" id="phrase-stats" role="status">Loading phrase counts…</div>
+        <div class="keys-popup" id="keys-popup" role="dialog" aria-label="Keyboard shortcuts">
               <h2>Actions</h2>
               <dl>
                 <dt><kbd>⌘</kbd><kbd>↵</kbd></dt><dd>Run query</dd>
@@ -1949,23 +1835,21 @@
                 <dt><kbd>⇧</kbd><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Previous / next mode</dd>
                 <dt><kbd>⌘</kbd><kbd>dbl-click</kbd></dt><dd>YouGlish for a word (EN)</dd>
               </dl>
-            </div>
-          </div>
-        </div>
-        <div class="brand">
-          <span class="brand-title">
-            <a class="app-version" href="/docs" target="_blank" rel="noopener noreferrer" title="Open API docs (Swagger)">v1.0.2</a>
-            <h1>
-              <a class="brand-name" href="https://github.com/romi477/frapper_app" target="_blank" rel="noopener noreferrer" title="Open GitHub repository">FRAPPER</a>
-            </h1>
-            <div class="phrase-stats" id="phrase-stats" role="tooltip">Loading phrase counts…</div>
-          </span>
-        </div>
-        <div class="header-chrome-right">
-          <button type="button" class="chrome-link chrome-link-danger" id="clear-btn" title="Reset all canvases (⌘K)"><svg class="chrome-link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Reset</button>
-          <button type="button" class="chrome-link" id="logout-btn" title="Log out (clear Basic Auth session)"><svg class="chrome-link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>Logout</button>
         </div>
       </div>
+      <div class="tab-dots" id="tab-dots" role="tablist" aria-label="Canvases">
+        <button type="button" class="tab-dot" role="tab" data-tab-index="0" title="Canvas 1" aria-label="Canvas 1" aria-selected="true"></button>
+        <button type="button" class="tab-dot" role="tab" data-tab-index="1" title="Canvas 2" aria-label="Canvas 2" aria-selected="false"></button>
+        <button type="button" class="tab-dot" role="tab" data-tab-index="2" title="Canvas 3" aria-label="Canvas 3" aria-selected="false"></button>
+        <button type="button" class="tab-dot" role="tab" data-tab-index="3" title="Canvas 4" aria-label="Canvas 4" aria-selected="false"></button>
+      </div>
+      <div class="lang-seg" id="lang-seg" role="group" aria-label="Language" title="Switch language (⌘J)">
+        <button type="button" data-lang="pl" aria-pressed="true">PL</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+    </div>
+    <div class="header-body" id="header-body">
+    <div class="wrap">
       <div class="modes" id="modes">
         <div class="mode-group mode-group-phrase">
           <div class="mode-group-track">
@@ -2004,9 +1888,6 @@
       </div>
     </div>
     </div>
-    <button type="button" class="header-collapse-btn" id="header-collapse-btn" aria-expanded="true" aria-controls="header-body" title="Enter fullscreen (⌘E)" aria-label="Enter fullscreen (⌘E)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
-    </button>
   </header>
 
   <div class="shell-stage">
@@ -2016,25 +1897,21 @@
         <div class="tab-tool-group">
           <button type="button" class="tab-tool tab-tool-danger" id="tab-clear" title="Reset tab (⌘D)" aria-label="Reset tab (⌘D)"></button>
         </div>
-        <span class="tab-tool-sep" aria-hidden="true"></span>
+      </div>
+      <div class="tab-tool-side tab-tool-side-center">
         <div class="tab-tool-group">
           <button type="button" class="tab-tool" id="tab-collapse-all" title="Collapse all cards" aria-label="Collapse all cards"></button>
           <button type="button" class="tab-tool" id="tab-expand-all" title="Expand all cards" aria-label="Expand all cards"></button>
           <button type="button" class="tab-tool" id="tab-shuffle-all" title="Shuffle cards" aria-label="Shuffle cards"></button>
+          <button type="button" class="tab-tool" id="tab-dedupe" title="Keep unique cards" aria-label="Keep unique cards"></button>
+          <button type="button" class="tab-tool" id="tab-badges" title="Show tab badges" aria-label="Show tab badges"></button>
+          <button type="button" class="tab-tool" id="new-btn" title="Add item (⌘I)" aria-label="Add item (⌘I)"></button>
         </div>
-      </div>
-      <div class="tab-dots" id="tab-dots" role="tablist" aria-label="Canvases">
-        <button type="button" class="tab-dot" role="tab" data-tab-index="0" title="Canvas 1" aria-label="Canvas 1" aria-selected="true"></button>
-        <button type="button" class="tab-dot" role="tab" data-tab-index="1" title="Canvas 2" aria-label="Canvas 2" aria-selected="false"></button>
-        <button type="button" class="tab-dot" role="tab" data-tab-index="2" title="Canvas 3" aria-label="Canvas 3" aria-selected="false"></button>
-        <button type="button" class="tab-dot" role="tab" data-tab-index="3" title="Canvas 4" aria-label="Canvas 4" aria-selected="false"></button>
       </div>
       <div class="tab-tool-side tab-tool-side-right">
         <div class="tab-tool-group">
-          <button type="button" class="tab-tool" id="new-btn" title="Add item (⌘I)" aria-label="Add item (⌘I)"></button>
-          <button type="button" class="tab-tool" id="tab-dedupe" title="Keep unique cards" aria-label="Keep unique cards"></button>
-          <button type="button" class="tab-tool" id="tab-badges" title="Show tab badges" aria-label="Show tab badges"></button>
           <span class="tab-card-count" id="tab-card-count" title="Cards in this tab" aria-live="polite">0</span>
+          <button type="button" class="tab-tool header-collapse-btn" id="header-collapse-btn" aria-expanded="true" aria-controls="header-body" title="Hide query panel (⌘E)" aria-label="Hide query panel (⌘E)"></button>
         </div>
       </div>
     </div>
@@ -2425,7 +2302,7 @@
   const newBtn = document.getElementById('new-btn');
   const runBtn = document.getElementById('run-btn');
   const logoutBtn = document.getElementById('logout-btn');
-  const langToggleBtn = document.getElementById('lang-toggle-btn');
+  const langSegEl = document.getElementById('lang-seg');
   const phraseStatsEl = document.getElementById('phrase-stats');
   const appHeaderEl = document.getElementById('app-header');
   const headerCollapseBtn = document.getElementById('header-collapse-btn');
@@ -3142,15 +3019,12 @@
     }
   }
 
-  function langToggleLabel(lang) {
-    return lang === 'pl' ? 'PL → EN' : 'EN → PL';
-  }
-
   function updateLangWidget() {
-    const target = currentLang === 'pl' ? 'English' : 'Polish';
-    langToggleBtn.textContent = langToggleLabel(currentLang);
-    langToggleBtn.title = 'Switch to ' + target + ' (⌘J)';
-    langToggleBtn.setAttribute('aria-label', 'Switch to ' + target);
+    langSegEl.querySelectorAll('button').forEach((btn) => {
+      const on = btn.dataset.lang === currentLang;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
   }
 
   function setLang(lang) {
@@ -3171,8 +3045,9 @@
     }
   }
 
-  langToggleBtn.addEventListener('click', () => {
-    setLang(currentLang === 'pl' ? 'en' : 'pl');
+  langSegEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-lang]');
+    if (btn) setLang(btn.dataset.lang);
   });
 
   function updateQueryClear() {
@@ -4317,7 +4192,7 @@
       }
     }
     headerCollapseBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-    headerCollapseBtn.title = collapsed ? 'Exit fullscreen (⌘E)' : 'Enter fullscreen (⌘E)';
+    headerCollapseBtn.title = collapsed ? 'Show query panel (⌘E)' : 'Hide query panel (⌘E)';
     headerCollapseBtn.setAttribute('aria-label', headerCollapseBtn.title);
     headerCollapseBtn.innerHTML = collapsed ? HEADER_COLLAPSE_ICON_DOWN : HEADER_COLLAPSE_ICON_UP;
 
@@ -5019,51 +4894,73 @@
 
   const APP_SHORTCUT_CODES = new Set(['KeyS', 'KeyF', 'KeyK', 'KeyD', 'KeyE', 'KeyJ', 'KeyI']);
 
-  // F1 pins the shortcuts popup open (hover/focus show it too); Esc or a click
-  // outside closes it again.
-  const keysHintEl = document.querySelector('.keys-hint');
+  // Header popups (menu, stats, shortcuts) open on click / F1 and close on
+  // Esc or a click outside the menu area.
+  const menuBtnEl = document.getElementById('menu-btn');
+  const menuPopupEl = document.getElementById('menu-popup');
+  const menuWrapEl = document.getElementById('menu-wrap');
+  const keysPopupEl = document.getElementById('keys-popup');
   const keysBtnEl = document.getElementById('keys-btn');
 
   function isKeysPopupVisible() {
-    if (keysHintEl.classList.contains('is-dismissed')) return false;
-    return keysHintEl.classList.contains('is-open')
-      || keysHintEl.matches(':hover')
-      || keysHintEl.matches(':focus-within');
+    return keysPopupEl.classList.contains('is-open');
   }
 
   function setKeysPopupOpen(open) {
-    keysHintEl.classList.toggle('is-open', open);
-    keysHintEl.classList.toggle('is-dismissed', false);
-    if (!open) {
-      // Only needed while the pointer sits on the hint; mouseleave clears it.
-      if (keysHintEl.matches(':hover')) keysHintEl.classList.add('is-dismissed');
-      if (keysHintEl.contains(document.activeElement)) document.activeElement.blur();
-    }
+    keysPopupEl.classList.toggle('is-open', open);
     keysBtnEl.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
 
-  keysHintEl.addEventListener('mouseleave', () => {
-    keysHintEl.classList.remove('is-dismissed');
+  function setMenuOpen(open) {
+    menuPopupEl.hidden = !open;
+    menuBtnEl.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  function closeHeaderPopups() {
+    setMenuOpen(false);
+    phraseStatsEl.classList.remove('is-open');
+    setKeysPopupOpen(false);
+  }
+
+  function isHeaderPopupOpen() {
+    return !menuPopupEl.hidden || phraseStatsEl.classList.contains('is-open') || isKeysPopupVisible();
+  }
+
+  menuBtnEl.addEventListener('click', () => {
+    const open = menuPopupEl.hidden;
+    closeHeaderPopups();
+    setMenuOpen(open);
+  });
+
+  menuPopupEl.addEventListener('click', (e) => {
+    const item = e.target.closest('.menu-item');
+    if (!item) return;
+    closeHeaderPopups();
+    if (item.id === 'stats-btn') {
+      phraseStatsEl.classList.add('is-open');
+      loadPhraseStats();
+    } else if (item.id === 'keys-btn') {
+      setKeysPopupOpen(true);
+    }
   });
 
   document.addEventListener('click', (e) => {
-    if (keysHintEl.classList.contains('is-open') && !keysHintEl.contains(e.target)) {
-      setKeysPopupOpen(false);
-    }
+    if (isHeaderPopupOpen() && !menuWrapEl.contains(e.target)) closeHeaderPopups();
   });
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'F1' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
       e.preventDefault();
       if (e.repeat) return;
-      if (isHeaderCollapsed()) toggleHeaderCollapsed();
-      setKeysPopupOpen(!isKeysPopupVisible());
+      const open = !isKeysPopupVisible();
+      closeHeaderPopups();
+      setKeysPopupOpen(open);
       return;
     }
 
-    if (e.key === 'Escape' && isKeysPopupVisible()) {
+    if (e.key === 'Escape' && isHeaderPopupOpen()) {
       e.preventDefault();
-      setKeysPopupOpen(false);
+      closeHeaderPopups();
       return;
     }
 
