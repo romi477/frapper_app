@@ -17,7 +17,6 @@
     --text: #1c1f26;
     --muted: #545b6b;
     --accent: #f0b429;
-    --amber-soft: #fdf1cf;
     --amber-border: #f0d28a;
     --amber-text: #8a6400;
     --chip-bg: #eef1f5;
@@ -30,19 +29,12 @@
     --cmd-line-height: 1.5;
     --cmd-border: 1px;
     --cmd-control-height: 32px;
-    --cmd-height: 44px;
-    --tab-height-ratio: 0.75;
-    --tab-height: calc(var(--cmd-height) * var(--tab-height-ratio));
-    --tab-font-size: calc(var(--cmd-font-size) * var(--tab-height-ratio));
-    --tab-radius: calc(8px * var(--tab-height-ratio));
     --tab-action-size: 28px;
     --layout-max-width: calc(680px * 1.15 * 1.10);
-    --console-max-width: calc(var(--layout-max-width) * 0.72);
     --page-bg: #e6e8ed;
     --shell-silver: #f7f8fa;
     --shell-inset: var(--gap);
     --page-margin: 16px;
-    --shell-top-gap: calc(var(--tab-action-size) * 0.765);
     --shell-bottom-gap: var(--page-margin);
     --panel-margin: max(0px, calc((100vw - var(--layout-max-width)) / 2));
   }
@@ -1743,6 +1735,8 @@
       box-shadow: none;
     }
     #app-shell { row-gap: 0; }
+    .phrase-stats { white-space: normal; min-width: 0; width: max-content; }
+    #keys-btn { display: none; }
     .mode-group-text { padding-left: 0; border-left: none; }
     header.bar { gap: 0; }
     .top-strip,
@@ -3485,8 +3479,13 @@
       rebuildString(item.target, item.target_mask)
     );
     // ⌘ is left alone: ⌘ + double-click on a word opens YouGlish.
+    // Deferred so a double-click (word selected) or drag-select (copying) does not
+    // replace the query; the selection check runs when the timer fires.
     targetLine.addEventListener('click', (e) => {
-      if (tag && !e.metaKey && e.detail < 2 && e.target.closest('mark')) searchByTag(tag, lang);
+      if (!tag || e.metaKey || e.detail > 1 || !e.target.closest('mark')) return;
+      setTimeout(() => {
+        if (!window.getSelection().toString()) searchByTag(tag, lang);
+      }, 300);
     });
     body.appendChild(targetLine);
     body.appendChild(makeTextLine(
