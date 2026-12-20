@@ -1649,6 +1649,22 @@
     overflow: auto;
   }
   .badges-content.is-empty { color: var(--muted); font-style: italic; }
+  .badge-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0 4px 4px 0;
+    padding: 2px 8px;
+    border: 1px solid var(--theme-border);
+    border-radius: var(--radius-sm);
+    background: var(--theme-soft);
+    color: var(--theme);
+    font: inherit;
+    cursor: pointer;
+    transition: background .15s ease, color .15s ease;
+  }
+  .badge-chip:hover { background: var(--theme); color: #fff; }
+  .badge-chip-count { opacity: 0.7; font-size: 11px; }
   .badges-dialog .edit-actions {
     margin-top: 8px;
   }
@@ -1910,7 +1926,7 @@
       </div>
       <div class="tab-tool-side tab-tool-side-right">
         <div class="tab-tool-group">
-          <span class="tab-card-count" id="tab-card-count" title="Cards in this tab" aria-live="polite">0</span>
+          <span class="tab-card-count" id="tab-card-count" title="Cards / unique tags in this tab" aria-live="polite">0 / 0</span>
           <button type="button" class="tab-tool header-collapse-btn" id="header-collapse-btn" aria-expanded="true" aria-controls="header-body" title="Hide query panel (⌘E)" aria-label="Hide query panel (⌘E)"></button>
         </div>
       </div>
@@ -2087,8 +2103,9 @@
     const index = tabs.findIndex((t) => t.id === activeTabId);
 
     if (tabCardCountEl) {
-      tabCardCountEl.textContent = String(count);
-      tabCardCountEl.title = tabCountLabel(count);
+      const uniqueTags = tab ? collectUniqueTabBadges(tab).length : 0;
+      tabCardCountEl.textContent = count + ' / ' + uniqueTags;
+      tabCardCountEl.title = tabCountLabel(count) + ' / ' + uniqueTags + (uniqueTags === 1 ? ' unique tag' : ' unique tags');
     }
     if (tabDotsEl) {
       const dots = tabDotsEl.querySelectorAll('.tab-dot');
@@ -2713,17 +2730,22 @@
     return trimmed.replace(/[.,;:!?…]+$/u, '').trim().toLowerCase();
   }
 
-  function collectUniqueTabBadges(tab) {
-    const seen = new Set();
-    const badges = [];
+  // Unique badges of a tab, in card order, with how many cards carry each.
+  function countTabBadges(tab) {
+    const entries = new Map();
     for (const card of tabContentCards(tab)) {
       for (const key of cardBadgeKeys(card)) {
-        if (!key || seen.has(key)) continue;
-        seen.add(key);
-        badges.push(key);
+        if (!key) continue;
+        const entry = entries.get(key) || { key, count: 0, isText: isTextCard(card), lang: card.dataset.lang };
+        entry.count += 1;
+        entries.set(key, entry);
       }
     }
-    return badges;
+    return [...entries.values()];
+  }
+
+  function collectUniqueTabBadges(tab) {
+    return countTabBadges(tab).map((entry) => entry.key);
   }
 
   function formatBadgesList(badges) {
@@ -2734,13 +2756,34 @@
     const tab = tabs.find((t) => t.id === tabId);
     if (!tab) return;
 
-    const badges = collectUniqueTabBadges(tab);
-    badgesModalText = formatBadgesList(badges);
-    badgesContentEl.textContent = badges.length
-      ? badgesModalText
-      : 'No badges in this tab.';
-    badgesContentEl.classList.toggle('is-empty', !badges.length);
-    badgesCopyBtn.disabled = !badges.length;
+    const entries = countTabBadges(tab);
+    badgesModalText = formatBadgesList(entries.map((entry) => entry.key));
+    if (entries.length) {
+      badgesContentEl.replaceChildren(...entries.map((entry) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'badge-chip';
+        chip.title = 'Search this tag';
+        chip.textContent = entry.key;
+        if (entry.count > 1) {
+          const times = document.createElement('span');
+          times.className = 'badge-chip-count';
+          times.textContent = '×' + entry.count;
+          chip.appendChild(times);
+        }
+        chip.addEventListener('click', () => {
+          closeBadgesModal();
+          if (entry.isText) searchByTextTag(entry.key);
+          else searchByTag(entry.key, entry.lang);
+          runBtn.click();
+        });
+        return chip;
+      }));
+    } else {
+      badgesContentEl.textContent = 'No badges in this tab.';
+    }
+    badgesContentEl.classList.toggle('is-empty', !entries.length);
+    badgesCopyBtn.disabled = !entries.length;
     badgesModalEl.hidden = false;
   }
 

@@ -186,10 +186,10 @@ When language is PL, the Stories pill is visible but disabled (`is-disabled`); s
 |---|---|
 | Left | Clear tab |
 | Center | Collapse all · Expand all · Shuffle · Dedupe (“Keep unique cards”) · Badges modal · **+ Item** (`⌘I`) |
-| Right | card count · query-panel arrow |
+| Right | `cards / unique tags` counter · query-panel arrow |
 
 - **Dedupe** — phrases by id + construction tag; stories by id + tags (title fallback).
-- **Badges** — compact modal of unique construction/tags in the active canvas, with Copy.
+- **Badges** — modal of unique construction/tags in the active canvas as chips (`×N` when several cards share one); a click closes the modal, searches that tag (Tag mode, or Stories for story tags) and runs it; Copy copies the list.
 - Shuffle prepends a “Shuffled · N” batch label.
 
 #### Phrase cards
