@@ -147,7 +147,7 @@ Single-page UI at `GET /web` (Basic Auth). `GET /` redirects here. All logic is 
 
 #### Shell and chrome
 
-- Outer page background `#e6e8ed`; main UI sits in **`#app-shell`** — near-white polished silver (`#f7f8fa`) with subtle grain, inset padding, rounded border, soft shadow.
+- Outer page background `#e6e8ed`; main UI sits in **`#app-shell`** — flat near-white (`#f7f8fa`) plate with inset padding and a 1px border. Look follows the Android client (`frapper-app-mob`, `Theme.kt`): tokens `--radius: 10px`, `--radius-sm: 6px`, `--row: 32px`, `--gap: 8px`; plates are flat (1px border, no shadows, grain or blur — shadows only on floating popups/dialogs).
 - **Header chrome links** (borderless text links, all 68px wide, Reset/Logout carry a small icon (hidden at ≤600px); hover lifts, press sinks): left **language** (`localStorage` `frapper.lang`) · **⌘ Keys**, right **Reset** all canvases · **Logout** (invalid Basic Auth re-fetch). Live in the header body and hide when the header is collapsed. **⌘ Keys** shows a hover/focus popup listing every shortcut — keep it in sync when adding or changing a hotkey (hidden at ≤600px).
 - **Hotkeys** (macOS: all `⌘`, no `Ctrl` fallback, `⌘+Shift` and key repeat ignored; handled in one `keydown` listener in `index.html`): `⌘↵` run, `⌘I` add item, `⌘F` focus query, `⌘S` save dialog, `⌘E` collapse header, `⌘J` switch language, `⌘D` reset canvas, `⌘K` reset all canvases, `F1` toggle the shortcuts popup (also expands a collapsed header; `Esc` or an outside click closes it), `Esc` close dialog, `Shift+←/→` canvas, `Shift+↑/↓` mode. Avoid `⌘Q`/`⌘R`/`⌘L`/`⌘W`/`⌘T`: browsers keep them.
 - **Header theme** — muted dusty violet for PL (`#5e598a`), azure blue for EN (`#46769f`). Header + canvas share `--header-bg`.
@@ -157,7 +157,7 @@ Single-page UI at `GET /web` (Basic Auth). `GET /` redirects here. All logic is 
 
 #### Query modes
 
-Modes are grouped: **phrase** (Tag, Tail, Count, Slice, Date) and **text** (**Stories**), each with an underline label under the pill row.
+Modes are text tabs of equal width with a 2px underline on the active one, in Android order: **Count, Tag, Date, Tail, Slice**, then a thin divider and **Stories** (text mode).
 
 | Mode | Endpoint | Input |
 |---|---|---|
@@ -196,7 +196,7 @@ When language is PL, the Stories pill is visible but disabled (`is-disabled`); s
 #### Phrase cards
 
 - Dense layout (tight padding, ~17px target / ~15px translate, short head→body gap).
-- Amber `<mark>` highlights from mask.
+- Amber `<mark>` highlights from mask (`#fde08a`); in the translate line they are muted gray (`--mark-muted`). Target text is neutral (`--text`). Click on a target `mark` runs the same action as the tag badge (Tag mode, tag in the field; ⌘-click is left for YouGlish). The last clicked card keeps `.is-active` (language-colored border).
 - Language-specific tag badge colors (muted PL violet / EN blue); badges are visually quiet (small, light fill).
 - Header: collapse, `#id`, message date (click → Date mode), edit, delete. A click anywhere else on the header (stories too) also toggles collapse (`bindCardHeadToggle`); buttons, links and text selection are excluded.
 - Construction tag button → Tag mode search.
