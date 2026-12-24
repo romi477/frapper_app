@@ -1,4 +1,5 @@
 import random
+from collections import defaultdict, deque
 from datetime import date, datetime
 from typing import List, Optional
 
@@ -7,6 +8,10 @@ from pony.orm import count, db_session, select
 from app.db.database import db
 from app.lang import get_phrase_entity, validate_lang
 from app.schemas.phrase_schema import PhraseSchema
+
+# Tags shown by recent random picks, per (table, column), so they do not come up again soon.
+# shortcut: lives in process memory, move to the DB if the API ever runs several workers.
+_recent_tags = defaultdict(lambda: deque(maxlen=1000))
 
 
 def _tag_from_text_mask(text: str, mask: str) -> str:
@@ -32,30 +37,48 @@ def _tag_condition(tag: str) -> tuple[str, str]:
     return '= $value', tag
 
 
+def _pick_random(table: str, column: str, count: int) -> list[tuple[int, str]]:
+    """Return `count` random (id, lowercase tag) pairs: one row per tag first, recent tags last."""
+    # rn numbers the rows of one tag in random order.
+    # db.select() prepends the SELECT keyword itself.
+    rows = db.select(
+        f"""
+        id, tag, rn FROM (
+            SELECT id, lower({column}) AS tag, ROW_NUMBER() OVER (
+                PARTITION BY lower({column}) ORDER BY RANDOM()
+            ) AS rn
+            FROM {table} WHERE active = true
+        )
+        ORDER BY rn, RANDOM()
+        """
+    )
+    # Remember at most half of the tags, so a small table always has fresh ones left.
+    recent = _recent_tags[table, column]
+    history = list(recent)
+    limit = sum(rn == 1 for _, _, rn in rows) // 2
+    seen = set(history[max(len(history) - limit, 0):])
+    # The sort is stable: rows with an equal key keep their random order.
+    picked = [(id_, tag) for id_, tag, _ in sorted(rows, key=lambda r: (r[2], r[1] in seen))[:count]]
+    recent.extend(tag for _, tag in picked)
+    return picked
+
+
 def _read_by_tag(lang: str, column: str, tag: Optional[str]):
     entity = get_phrase_entity(lang)
     table = entity._table_
 
-    value = None
     if tag:
         condition, value = _tag_condition(tag)
-        query = f"""
-            SELECT * FROM {table}
-            WHERE active = true AND lower({column}) {condition}
-            """
     else:
-        # lower() on both sides — raw subquery tag breaks on mixed case → [].
-        # GROUP BY: every distinct tag is equally likely, not weighted by its row count.
-        query = f"""
-            SELECT * FROM {table}
-            WHERE active = true AND lower({column}) = (
-                SELECT lower({column}) FROM {table}
-                WHERE active = true
-                GROUP BY lower({column})
-                ORDER BY RANDOM() LIMIT 1
-            )
-        """
+        picked = _pick_random(table, column, 1)
+        if not picked:
+            return []
+        condition, value = '= $value', picked[0][1]
 
+    query = f"""
+        SELECT * FROM {table}
+        WHERE active = true AND lower({column}) {condition}
+        """
     records = entity.select_by_sql(query, globals={}, locals={'value': value})
     return [x.to_dict() for x in records]
 
@@ -134,23 +157,7 @@ def read_target_count(lang: str, count: int = 10):
     validate_lang(lang)
     entity = get_phrase_entity(lang)
     table = entity._table_
-    # One random row per construction tag first (rn 1), repeats of a tag (rn 2, 3, ...)
-    # only when there are fewer distinct tags than `count`.
-    # db.select() prepends the SELECT keyword itself.
-    ids = [
-        row[0] if isinstance(row, tuple) else row
-        for row in db.select(
-            f"""
-            id FROM (
-                SELECT id, ROW_NUMBER() OVER (
-                    PARTITION BY lower(target_tag) ORDER BY RANDOM()
-                ) AS rn
-                FROM {table} WHERE active = true
-            )
-            ORDER BY rn, RANDOM() LIMIT {int(count)}
-            """
-        )
-    ]
+    ids = [id_ for id_, _ in _pick_random(table, 'target_tag', count)]
     records = {x.id: x for x in entity.select(lambda p: p.id in ids)}
     random.shuffle(ids)
     return [records[i].to_dict() for i in ids]

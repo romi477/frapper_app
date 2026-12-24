@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] — 2026-12-24
+
+Random picks stop repeating what was just shown.
+
+### Changed
+
+- Random picks (Tag mode with an empty field, Count mode, `/f`, `/t`, `/c`) skip tags shown recently: the API remembers up to 1000 tags per language (at most half of the available ones) until it restarts
+
 ## [1.1.0] — 2026-12-20
 
 Web UI redesign to match the Android client: one set of sizes, flat plates, a new top strip. Random picks (Tag without a tag, Count) are now spread evenly over constructions.
@@ -153,6 +161,7 @@ Initial release of Frapper.
 - UV workspace with locked dependencies (`pyproject.toml` / `uv.lock`)
 - DB `ensure_db` / `migrate_db.py`, fixture loader, `scripts/docker-logs.sh`
 
+[1.1.1]: https://github.com/romi477/frapper_app/releases/tag/v1.1.1
 [1.1.0]: https://github.com/romi477/frapper_app/releases/tag/v1.1.0
 [1.0.2]: https://github.com/romi477/frapper_app/releases/tag/v1.0.2
 [1.0.1]: https://github.com/romi477/frapper_app/releases/tag/v1.0.1

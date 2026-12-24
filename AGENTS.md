@@ -70,9 +70,9 @@ This is the most subtle part of the codebase and depends on hard-coded pixel geo
 |---|---|---|
 | `POST` | `/api/phrase?lang=` | Bulk insert from listener (list of `PhraseSchema`); rows whose `(target, target_tag)` already exist are skipped, response lists created rows |
 | `POST` | `/api/phrase/manual?lang=` | Create one phrase from web UI (`PhraseUpdate` body) |
-| `GET` | `/api/phrase/target-tag?lang=&tag=` | By construction tag (random tag if omitted; picked evenly among distinct tags, not by row count) |
+| `GET` | `/api/phrase/target-tag?lang=&tag=` | By construction tag (random tag if omitted; picked evenly among distinct tags, skipping recently shown ones) |
 | `GET` | `/api/phrase/translate-tag?lang=&tag=` | By translate-side construction |
-| `GET` | `/api/phrase/fetch-count?lang=&count=` | Random active phrases, one per construction tag first (default count 10) |
+| `GET` | `/api/phrase/fetch-count?lang=&count=` | Random active phrases, one per construction tag first, recently shown tags last (default count 10) |
 | `GET` | `/api/phrase/fetch-slice?lang=&since_id=&count=` | Phrases with `id >= since_id` |
 | `GET` | `/api/phrase/fetch-tail?lang=&tail=&count=` | Random from the last `tail` active rows by id (defaults tail=100, count=10) |
 | `GET` | `/api/phrase/fetch-date?lang=&date=` | Phrases whose `message_date` falls on ISO date |
@@ -81,6 +81,8 @@ This is the most subtle part of the codebase and depends on hard-coded pixel geo
 | `GET` | `/api/phrase/{id}?lang=` | Single phrase by id |
 | `PATCH` | `/api/phrase/{id}?lang=` | Update target/translate/masks |
 | `DELETE` | `/api/phrase/{id}?lang=` | Delete by id (404 if missing) |
+
+Random picks (`target-tag` / `translate-tag` without a tag, `fetch-count`) remember the last shown tags in API memory (`_recent_tags` in `app/services/phrase.py`): up to 1000 per table and column, at most half of the distinct tags. Web and bot share this history; a restart clears it.
 
 Tag search uses `LIKE '%tag%'` for queries ≥ 4 chars, exact match otherwise. A trailing `==` (e.g. `tag==`) forces an exact match on the stripped tag, regardless of length. The same rules apply to `text_en` tag search in `text_en.py`.
 
