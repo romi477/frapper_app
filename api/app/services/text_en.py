@@ -7,7 +7,7 @@ from pony.orm import db_session
 from app.models.text_en import TextEn
 from app.services.text_body import prepare_text_body
 
-_TRAILING_TAG_PUNCT = re.compile(r'[.,?]+$')
+_TRAILING_TAG_PUNCT = re.compile(r'[.,:;!?…]+$')
 
 
 def _clean_tag(part: str) -> str:
@@ -46,13 +46,13 @@ def create_text(title: str, body: str, tags: str = '') -> dict:
 
 
 def _tags_match(tags: str, tag: str) -> bool:
-    query = tag.strip().lower()
+    exact = tag.strip().endswith('==')
+    query = _clean_tag(tag.strip().removesuffix('=='))
     if not query:
         return True
-    parts = [part.lower() for part in _split_tags(tags)]
-    if query.endswith('=='):
-        exact = query[:-2]
-        return exact in parts
+    parts = _split_tags(tags)
+    if exact:
+        return query in parts
     if len(query) >= 4:
         return any(query in part for part in parts) or query in tags.lower()
     return query in parts

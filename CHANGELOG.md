@@ -7,11 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.1.1] — 2026-12-24
 
-Random picks stop repeating what was just shown.
+Random picks stop repeating what was just shown. Tags are stored without punctuation.
 
 ### Changed
 
 - Random picks (Tag mode with an empty field, Count mode, `/f`, `/t`, `/c`) skip tags shown recently: the API remembers up to 1000 tags per language (at most half of the available ones) until it restarts
+
+### Fixed
+
+- Punctuation no longer ends up in tags: phrases created or edited in the web UI kept it all, the listener only dropped `,` and `.`. An exact search (`tag==`) now finds them. Existing tags are cleaned when the API starts; phrase texts and highlights do not change
+- Punctuation in a tag query is ignored, and clicking a tag puts it into the search field without punctuation
+- Story tags also drop a trailing `:`, `;`, `!` and `…`
 
 ## [1.1.0] — 2026-12-20
 

@@ -84,6 +84,8 @@ This is the most subtle part of the codebase and depends on hard-coded pixel geo
 
 Random picks (`target-tag` / `translate-tag` without a tag, `fetch-count`) remember the last shown tags in API memory (`_recent_tags` in `app/services/phrase.py`): up to 1000 per table and column, at most half of the distinct tags. Web and bot share this history; a restart clears it.
 
+Phrase tags are stored clean: `clean_tag` (`core/frapper_core/tags.py`) lowercases them and strips punctuation around each word (apostrophes stay). The listener, manual create and edit all use it, the search query goes through it too, and the web UI mirrors it in `cleanPhraseTag` — keep them in sync. `clean_phrase_tags` in `api/migrate_db.py` rewrites old rows on every API start. The phrase text and masks are never changed. Story tags only lose trailing `.,:;!?…`.
+
 Tag search uses `LIKE '%tag%'` for queries ≥ 4 chars, exact match otherwise. A trailing `==` (e.g. `tag==`) forces an exact match on the stripped tag, regardless of length. The same rules apply to `text_en` tag search in `text_en.py`.
 
 Manual phrase create (`POST /manual`) sets `meta_id=None`, `state='done'`, `active=True`, derives `target_tag`/`translate_tag` from the masks, and uses `message_id=0` with `message_date=now`.

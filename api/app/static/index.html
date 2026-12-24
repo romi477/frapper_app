@@ -2719,11 +2719,21 @@
 
   function cardBadgeKeys(card) {
     if (isPhraseCard(card)) {
-      const key = normalizeBadgeText(cardPhraseBadgeText(card));
+      const key = cleanPhraseTag(cardPhraseBadgeText(card));
       return key ? [key] : [];
     }
     if (isTextCard(card)) return cardTextBadgeKeys(card);
     return [];
+  }
+
+  // Same rules as clean_tag in core/frapper_core/tags.py; '-' marks a phrase without a tag.
+  function cleanPhraseTag(tag) {
+    const text = String(tag || '').trim().toLowerCase();
+    return text
+      .split(/\s+/)
+      .map((word) => word.replace(/^[.,:;!?…"“”„«»()[\]\-–—]+|[.,:;!?…"“”„«»()[\]\-–—]+$/g, ''))
+      .filter(Boolean)
+      .join(' ') || text;
   }
 
   function normalizeBadgeText(tag) {
@@ -3385,7 +3395,7 @@
     revealQueryPanel();
     setLang(lang);
     setMode('tag');
-    queryEl.value = tag;
+    queryEl.value = cleanPhraseTag(tag);
     updateQueryClear();
     focusQueryInput();
   }
@@ -3507,7 +3517,7 @@
       .replace(/\s+/g, ' ')
       .trim()
       .toLowerCase()
-      .replace(/[.,?]+$/g, '')
+      .replace(/[.,:;!?…]+$/, '')
       .trim();
   }
 
@@ -3614,7 +3624,7 @@
     revealQueryPanel();
     setLang('en');
     setMode('texts');
-    queryEl.value = tag;
+    queryEl.value = cleanTextTag(tag);
     updateQueryClear();
     focusQueryInput();
   }

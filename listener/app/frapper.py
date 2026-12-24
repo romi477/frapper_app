@@ -6,6 +6,8 @@ from copy import deepcopy
 import numpy as np
 from PIL import Image
 
+from frapper_core import clean_tag
+
 from app.tools import (
     conf,
     to_gray,
@@ -199,7 +201,7 @@ class ImageFrapper:
             is_tag, value = self._is_tag(image_array, box.position)
             if is_tag:
                 mask_value = conf.IS_TRUE
-                parse_result.append(box.content.rstrip(',.'))
+                parse_result.append(box.content)
             else:
                 mask_value = conf.IS_FALSE
 
@@ -209,10 +211,7 @@ class ImageFrapper:
         data = self.metadata['threshold']
         data.append(tuple(filter(None, threshold)))
 
-        text = ' '.join(x.lower() for x in parse_result)
-        text = text.replace('\n', ' ')
-
-        return text, ''.join(mask)
+        return clean_tag(' '.join(parse_result)), ''.join(mask)
 
     def _is_tag(self, array, coordinates):
         ((x1, y1), (x2, _)) = coordinates

@@ -258,6 +258,29 @@ def migrate(db_path: Path):
         conn.close()
 
 
+def clean_phrase_tags(db_path: Path) -> None:
+    """Rewrite tags saved with punctuation or capitals. Called on API start, not by migrate()."""
+    # Imported here: scripts/load_fixtures.py runs this file with a bare Python, without frapper_core.
+    from frapper_core import clean_tag
+
+    conn = sqlite3.connect(db_path)
+    try:
+        for table in ('phrase_pl', 'phrase_en'):
+            for column in ('target_tag', 'translate_tag'):
+                changes = [
+                    (clean_tag(tag) or '-', id_)
+                    for id_, tag in conn.execute(f'SELECT id, {column} FROM {table}')
+                    if tag != (clean_tag(tag) or '-')
+                ]
+                # OR IGNORE: (target, target_tag) is unique, a row whose clean tag is taken stays as is.
+                cursor = conn.executemany(f'UPDATE OR IGNORE {table} SET {column} = ? WHERE id = ?', changes)
+                if changes:
+                    print(f'{table}: cleaned {cursor.rowcount} of {len(changes)} {column} value(s)')
+        conn.commit()
+    finally:
+        conn.close()
+
+
 def db_needs_init(db_path: Path) -> bool:
     if not db_path.exists() or db_path.stat().st_size == 0:
         return True

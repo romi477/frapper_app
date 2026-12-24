@@ -49,3 +49,19 @@ def test_tag_search_matching_rules(client, insert_phrase):
     assert _tags(client, 'make==') == ['make']  # trailing == forces exact match
     assert _tags(client, 'be') == ['be']  # < 4 chars: exact match
     assert _tags(client, 'MAKE SURE') == ['make sure']  # case-insensitive
+
+
+def test_tag_search_ignores_punctuation_in_the_query(client, insert_phrase):
+    insert_phrase(target='a b c', target_tag='now then')
+    insert_phrase(target='d e f', target_tag='now then again')
+    insert_phrase(target='g h i', target_tag='he')
+
+    assert _tags(client, 'Now then,') == ['now then', 'now then again']
+    assert _tags(client, 'now then,==') == ['now then']
+    assert _tags(client, 'he?') == ['he']
+
+
+def test_tag_search_finds_the_no_tag_placeholder(client, insert_phrase):
+    insert_phrase(target='a b c', target_tag='-')
+
+    assert _tags(client, '-') == ['-']

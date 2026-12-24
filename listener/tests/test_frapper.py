@@ -1,4 +1,5 @@
 from io import BytesIO
+from types import SimpleNamespace
 
 import numpy as np
 from PIL import Image
@@ -51,3 +52,12 @@ def test_is_tag_near_top_edge_samples_first_row():
     is_tag, _ = ImageFrapper._is_tag(None, array, ((5, 2), (45, 12)))
 
     assert is_tag
+
+
+def test_parsed_tag_has_no_punctuation(monkeypatch):
+    words = ['Now', 'then,', 'really?!']
+    boxes = [SimpleNamespace(content=word, position=None) for word in words]
+    monkeypatch.setattr('app.frapper.parse_image_boxes', lambda image: boxes)
+    parser = SimpleNamespace(_is_tag=lambda array, position: (True, 100), metadata={'threshold': []})
+
+    assert ImageFrapper._parse_tag_text(parser, None, None) == ('now then really', '111')

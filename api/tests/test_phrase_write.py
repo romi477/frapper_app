@@ -82,3 +82,21 @@ def test_get_phrase_meta_with_malformed_datetime_returns_422(client):
     )
 
     assert response.status_code == 422
+
+
+def test_saved_tags_have_no_punctuation(client):
+    body = {
+        'target': 'Now then, let us go.',
+        'translate': 'A teraz, chodźmy!',
+        'target_mask': '11000',
+        'translate_mask': '001',
+    }
+
+    created = client.post('/api/phrase/manual', params={'lang': 'en'}, json=body).json()
+    assert (created['target_tag'], created['translate_tag']) == ('now then', 'chodźmy')
+    assert created['target'] == body['target']
+
+    body.update(target_mask='00011', translate_mask='000')
+    url = f"/api/phrase/{created['id']}"
+    updated = client.patch(url, params={'lang': 'en'}, json=body).json()
+    assert (updated['target_tag'], updated['translate_tag']) == ('us go', '-')

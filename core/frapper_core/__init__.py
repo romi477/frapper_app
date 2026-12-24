@@ -14,11 +14,13 @@ from frapper_core.schemas import (
     PhraseSchema,
     PhraseUpdate,
 )
+from frapper_core.tags import clean_tag
 
 __all__ = [
     'DATETIME_FORMAT',
     'FrapperApiClient',
     'api_base_url',
+    'clean_tag',
     'FrapperConfig',
     'PhraseCreate',
     'PhraseList',

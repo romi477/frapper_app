@@ -3,6 +3,7 @@ from collections import defaultdict, deque
 from datetime import date, datetime
 from typing import List, Optional
 
+from frapper_core import clean_tag
 from pony.orm import count, db_session, select
 
 from app.db.database import db
@@ -20,17 +21,19 @@ def _tag_from_text_mask(text: str, mask: str) -> str:
 
 
 def _required_tag(text: str, mask: str) -> str:
-    tag = _tag_from_text_mask(text, mask)
-    return tag if tag else '-'
+    return clean_tag(_tag_from_text_mask(text, mask)) or '-'
 
 
 def _tag_condition(tag: str) -> tuple[str, str]:
     # Must match lower(target_tag) / lower(translate_tag) in callers.
     # The tag goes in as the bound `$value` parameter, never into the SQL text:
     # Pony evaluates any `$expr` it finds in raw SQL as Python.
-    tag = tag.lower()
-    if tag.endswith('=='):
-        return '= $value', tag[:-2]
+    exact = tag.endswith('==')
+    tag = tag.removesuffix('==')
+    # Stored tags are clean, so the query must be too; '-' (no tag) is kept as is.
+    tag = clean_tag(tag) or tag.lower()
+    if exact:
+        return '= $value', tag
     if len(tag) >= 4:
         escaped = tag.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
         return "LIKE $value ESCAPE '\\'", f'%{escaped}%'
